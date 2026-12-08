@@ -1,6 +1,8 @@
 import type { ProviderTranslation } from "../types.ts";
 
 export const translation: ProviderTranslation = {
+  displayName: "Google 日历",
+  description: "共享日历、活动排期与会议安排",
   auth: {
     custom_credential: {
       label: "服务账号",

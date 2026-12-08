@@ -1,6 +1,7 @@
 import type { ProviderTranslation } from "../types.ts";
 
 export const translation: ProviderTranslation = {
+  description: "邮件会话、标签、草稿与邮箱管理",
   auth: {
     custom_credential: {
       label: "服务账号",

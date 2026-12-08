@@ -1,6 +1,7 @@
 import type { ProviderTranslation } from "../types.ts";
 
 export const translation: ProviderTranslation = {
+  description: "用于语言、推理与媒体处理的 AI 模型",
   auth: {
     api_key: {
       label: "API 密钥",

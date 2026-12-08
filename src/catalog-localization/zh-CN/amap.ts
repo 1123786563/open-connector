@@ -1,6 +1,7 @@
 import type { ProviderTranslation } from "../types.ts";
 
 export const translation: ProviderTranslation = {
+  description: "地点搜索、地址解析与路线信息服务",
   displayName: "高德地图",
   auth: {
     api_key: {
