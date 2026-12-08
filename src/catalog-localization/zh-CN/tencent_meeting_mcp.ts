@@ -1,6 +1,7 @@
 import type { ProviderTranslation } from "../types.ts";
 
 export const translation: ProviderTranslation = {
+  description: "在线会议管理、录制与会议转写",
   displayName: "腾讯会议 MCP",
   auth: {
     api_key: {

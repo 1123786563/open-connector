@@ -1,6 +1,7 @@
 import type { ProviderTranslation } from "../types.ts";
 
 export const translation: ProviderTranslation = {
+  description: "代码托管、拉取请求与问题跟踪",
   auth: {
     api_key: {
       label: "个人访问令牌",

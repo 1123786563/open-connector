@@ -1,6 +1,7 @@
 import type { ProviderTranslation } from "../types.ts";
 
 export const translation: ProviderTranslation = {
+  description: "支持数据表、记录与视图的协作数据库",
   auth: {
     api_key: {
       label: "个人访问令牌",
