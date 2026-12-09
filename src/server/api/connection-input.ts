@@ -10,6 +10,9 @@ export const oauthConnectionInput: z.ZodType<
 > = z.strictObject({
   scope: scopeInput.optional(),
   returnUri: z.string().optional(),
+  clientConfig: z
+    .strictObject({ clientId: z.string().trim().min(1).max(4096), clientSecret: z.string().trim().min(1).max(4096) })
+    .optional(),
   authorizationOptionIds: z.array(z.string()).optional(),
   extra: z.record(z.string(), z.unknown()).optional(),
   secretExtra: z.record(z.string(), z.string().trim().min(1)).optional(),

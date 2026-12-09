@@ -15,7 +15,7 @@ import { provider as slackProvider } from "../../providers/slack/definition.ts";
 import { slackCredentialValidators } from "../../providers/slack/runtime.ts";
 import { createConnectApp } from "../connect-app.ts";
 import { TransitFileService } from "../files/transit-files.ts";
-import { PlainTextSecretCodec } from "../secrets/secret-codec-core.ts";
+import { AesGcmSecretCodec, PlainTextSecretCodec } from "../secrets/secret-codec.ts";
 import { SqliteRuntimeDatabase } from "../storage/sqlite/runtime-store.ts";
 
 const provider: ProviderDefinition = {
@@ -51,8 +51,10 @@ async function setup(
   auth: { adminToken?: string; runtimeToken?: string } = {},
   definition: ProviderDefinition = provider,
   credentialValidators?: CredentialValidators,
+  encrypted = false,
 ) {
-  const database = new SqliteRuntimeDatabase(":memory:");
+  const secretCodec = encrypted ? new AesGcmSecretCodec("fixture-key") : new PlainTextSecretCodec();
+  const database = new SqliteRuntimeDatabase(":memory:", { secretCodec });
   databases.push(database);
   await database.oauthClientConfigStore.set({
     service: definition.service,
@@ -84,7 +86,8 @@ async function setup(
       maxBytes: 1024,
     }),
     publicOrigin: "http://localhost",
-    secretCodec: new PlainTextSecretCodec(),
+    secretCodec,
+    allowedCustomOAuth: encrypted ? [definition.service] : undefined,
     ...auth,
   });
   const call = async (path: string, body?: unknown, token = auth.adminToken) =>
@@ -96,6 +99,52 @@ async function setup(
   const start = async () => (await (await call(`/v1/connections/${definition.service}/connect`, {})).json()).data;
   return { app, database, call, start, logger };
 }
+
+it("uses an encrypted per-request OAuth client without replacing the default client", async () => {
+  const exchange = vi.fn(async ({ clientConfig }) => {
+    expect(clientConfig.clientSecret).toBe("personal-secret");
+    return { accessToken: "test-token", tokenType: "Bearer", metadata: { scope: "read" } };
+  });
+  const { call, database } = await setup(exchange, { adminToken: "admin" }, provider, undefined, true);
+  const body = {
+    scope: "person-fixture",
+    returnUri: "https://client.example/done",
+    clientConfig: { clientId: "personal-client", clientSecret: "personal-secret" },
+  };
+  const response = await call("/v1/connections/example/connect", body);
+  const payload = await response.json();
+  expect(response.status, JSON.stringify(payload)).toBe(200);
+  const { data } = payload;
+  expect(JSON.stringify(data)).not.toContain("personal-secret");
+  expect(new URL(data.authorizationUrl).searchParams.get("client_id")).toBe("personal-client");
+  const callback = await call(`/oauth/callback?state=${data.stateHandle}&code=test-code`);
+  expect(callback.status).toBe(302);
+  expect(new URL(callback.headers.get("location") ?? "").searchParams.get("status")).toBe("success");
+  expect(exchange).toHaveBeenCalledTimes(1);
+  expect(await database.connectionStore.list()).toMatchObject([{ scope: "person-fixture" }]);
+  expect(await database.oauthClientConfigStore.get("example")).toMatchObject({
+    clientId: "client",
+    clientSecret: "secret",
+  });
+});
+
+it("lists active connections when a stored provider has left the catalog", async () => {
+  const { call, database } = await setup(undefined, { adminToken: "admin" });
+  const credential = {
+    authType: "api_key" as const,
+    apiKey: "fixture-key",
+    values: {},
+    profile: { accountId: "fixture-account", displayName: "Test account", grantedScopes: [] },
+    metadata: {},
+  };
+  await database.connectionStore.set("example", "visible", credential);
+  await database.connectionStore.set("retired", "archived", credential);
+
+  const response = await call("/v1/connections?status=active");
+  expect(response.status).toBe(200);
+  await expect(response.json()).resolves.toMatchObject({ data: [{ service: "example", alias: "visible" }] });
+  expect(await database.connectionStore.list()).toHaveLength(2);
+});
 
 it("reports console OAuth validation failure without saving a connection or losing client configuration", async () => {
   const { call, database } = await setup(undefined, {}, provider, {

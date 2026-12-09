@@ -244,6 +244,7 @@ export function createConsoleOAuthRoutes({
         ...config,
         oauthSource: sources?.get(config.service) ?? { mode: "local" },
         customClientAvailable: sources?.has(config.service) ? false : config.customClientAvailable,
+        scopedCustomClientAvailable: !sources?.has(config.service) && config.customClientAvailable,
       })),
     );
   });

@@ -115,8 +115,14 @@ export function createConnectionRoutes({ connections, oauthFlow, saasOAuth }: Co
       const scope = scopeFor(context, target, input.scope);
       // The client configuration and the return address belong to the administrator: a tenant could otherwise point
       // the token exchange (and the client secret) at its own host, or turn the runtime into an open redirect.
-      if (tenantOf(context) !== undefined && (input.returnUri || input.extra || input.secretExtra))
-        throw new ConnectionError("invalid_input", "returnUri, extra and secretExtra are administrator-only.");
+      if (
+        tenantOf(context) !== undefined &&
+        (input.returnUri || input.extra || input.secretExtra || input.clientConfig)
+      )
+        throw new ConnectionError(
+          "invalid_input",
+          "returnUri, extra, secretExtra and clientConfig are administrator-only.",
+        );
       return writeRuntimeSuccess(
         context,
         await oauthFlow.startConnectionRequest({

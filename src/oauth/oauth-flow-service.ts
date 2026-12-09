@@ -137,14 +137,19 @@ export class OAuthFlowService {
   async startConnectionRequest(input: OAuthConnectionRequestInput): Promise<OAuthConnectionRequestStart> {
     validateReturnUri(input.returnUri);
     // A SaaS-hosted authorization cannot carry a scope, so a scoped request must stay local instead of silently losing it.
-    if (input.scope !== undefined) await this.saasOAuth?.assertLocalAuthorization(input.service);
+    if (input.scope !== undefined || input.clientConfig) await this.saasOAuth?.assertLocalAuthorization(input.service);
     const remote = await this.saasOAuth?.start(input);
     if (remote) return remote;
     const requestedScopes = input.authorizationOptionIds;
-    if (input.target && (input.target.source === "saas" || input.target.credential.authType !== "oauth2")) {
+    if (
+      input.target &&
+      (input.clientConfig || input.target.source === "saas" || input.target.credential.authType !== "oauth2")
+    ) {
       throw new OAuthFlowError("unsupported_auth_type", "This connection does not use OAuth.");
     }
-    const configured = await this.clientConfigs.getConfig(input.service);
+    const configured = input.clientConfig
+      ? this.resolveCustomClientConfig(input.service, input.clientConfig)
+      : await this.clientConfigs.getConfig(input.service);
     if (!configured)
       throw new OAuthFlowError("oauth_client_config_required", `Configure an OAuth client for ${input.service} first.`);
     const config = this.clientConfigs.normalizeConfig(input.service, {
@@ -587,6 +592,7 @@ export interface OAuthConnectionRequestInput {
   target?: StoredConnection;
   returnUri?: string;
   authorizationOptionIds?: string[];
+  clientConfig?: Pick<OAuthClientConfigInput, "clientId" | "clientSecret">;
   extra?: Record<string, unknown>;
   secretExtra?: Record<string, string>;
 }

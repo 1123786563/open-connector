@@ -531,7 +531,10 @@ export class ConnectionService {
   }
 
   async listManagedConnections(within?: ScopeFilter): Promise<ManagedConnectionSummary[]> {
-    return (await this.store.list(within)).map((stored) => this.createManagedConnectionSummary(stored));
+    const services = new Set(this.catalog.providers.map(({ service }) => service));
+    return (await this.store.list(within))
+      .filter((stored) => stored.source === "saas" || services.has(stored.service))
+      .map((stored) => this.createManagedConnectionSummary(stored));
   }
 
   async getManagedConnection(id: string, within?: ScopeFilter): Promise<ManagedConnectionSummary> {
