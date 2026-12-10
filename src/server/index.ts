@@ -6,6 +6,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { setGlobalProxyFromEnv } from "node:http";
 import { join } from "node:path";
+import { z } from "zod";
 import { defaultLazySchemaCacheFiles } from "../catalog-lazy-schemas.ts";
 import { parseActionPolicyList } from "../core/action-policy.ts";
 import { parseEgressTrustedHosts, parsePrivateNetworkAccessFlag } from "../core/request.ts";
@@ -14,6 +15,7 @@ import { isConsoleShellRequest } from "./api/console-paths.ts";
 import { DEFAULT_OAUTH_CLOSE_DELAY_SECONDS, parseOAuthResultOrigins } from "./api/oauth-completion-page.ts";
 import { registerStaticRoutes } from "./api/static-routes.ts";
 import { createConnectorRuntime } from "./connector-runtime.ts";
+import { createGitHubAppUserProvider } from "./github-app-user-pilot.ts";
 import { logger } from "./logger.ts";
 import { parseMcpOutputMode } from "./mcp-settings.ts";
 import { resolveServerAssets } from "./server-assets.ts";
@@ -71,8 +73,26 @@ try {
  */
 async function main(): Promise<void> {
   const assets = await resolveServerAssets();
+  const githubApp = {
+    appId: optionalEnv("OOMOL_CONNECT_GITHUB_PILOT_APP_ID"),
+    clientId: optionalEnv("OOMOL_CONNECT_GITHUB_PILOT_CLIENT_ID"),
+    installationId: optionalEnv("OOMOL_CONNECT_GITHUB_PILOT_INSTALLATION_ID"),
+    repositoryId: optionalEnv("OOMOL_CONNECT_GITHUB_PILOT_REPOSITORY_ID"),
+  };
+  const githubId = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+  const githubProvider = Object.values(githubApp).some(Boolean)
+    ? createGitHubAppUserProvider(
+        z.object({
+          appId: githubId,
+          clientId: z.string().min(1),
+          installationId: githubId,
+          repositoryId: githubId,
+        }).parse(githubApp),
+      )
+    : undefined;
   const runtime = await createConnectorRuntime({
     dataDir,
+    ...(githubProvider ? { customProviders: [githubProvider] } : {}),
     publicOrigin,
     publicOriginConfigured: Boolean(process.env.OOMOL_CONNECT_ORIGIN),
     assets,
@@ -194,6 +214,23 @@ async function runMigrateCommand(): Promise<void> {
   }
 
   const assets = await resolveServerAssets();
+  const githubApp = {
+    appId: optionalEnv("OOMOL_CONNECT_GITHUB_PILOT_APP_ID"),
+    clientId: optionalEnv("OOMOL_CONNECT_GITHUB_PILOT_CLIENT_ID"),
+    installationId: optionalEnv("OOMOL_CONNECT_GITHUB_PILOT_INSTALLATION_ID"),
+    repositoryId: optionalEnv("OOMOL_CONNECT_GITHUB_PILOT_REPOSITORY_ID"),
+  };
+  const githubId = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+  const githubProvider = Object.values(githubApp).some(Boolean)
+    ? createGitHubAppUserProvider(
+        z.object({
+          appId: githubId,
+          clientId: z.string().min(1),
+          installationId: githubId,
+          repositoryId: githubId,
+        }).parse(githubApp),
+      )
+    : undefined;
   await migratePostgresRuntimeDatabase({
     connectionString: databaseUrl,
     connectionTimeoutMs: databaseConnectTimeoutMs,

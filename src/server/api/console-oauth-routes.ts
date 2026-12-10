@@ -17,6 +17,7 @@ import {
 } from "../../core/cast.ts";
 import { OAuthClientConfigError } from "../../oauth/oauth-client-config-service.ts";
 import { OAuthCallbackError, OAuthFlowError } from "../../oauth/oauth-flow-service.ts";
+import { ProviderRequestError } from "../../providers/provider-runtime.ts";
 import { scopeOwner } from "../storage/connection-request-store.ts";
 import {
   HttpRequestError,
@@ -465,6 +466,15 @@ export function createConsoleOAuthRoutes({
             ...logContext,
             errorCode: error.code,
             causeCode: cause instanceof OAuthFlowError || cause instanceof ConnectionError ? cause.code : undefined,
+            causeType: cause instanceof Error ? cause.constructor.name : undefined,
+            providerStatus: cause instanceof ProviderRequestError ? cause.status : undefined,
+            githubExchangeFailure:
+              cause instanceof OAuthFlowError &&
+              /^GitHub (rejected the authorization code: (incorrect_client_credentials|redirect_uri_mismatch|bad_verification_code|unverified_user_email)|did not return an expiring App user token|refused authorization)\.$/.test(
+                cause.message,
+              )
+                ? cause.message
+                : undefined,
           },
           cancelled ? "oauth callback cancelled" : "oauth callback failed",
         );

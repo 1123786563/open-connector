@@ -37,6 +37,8 @@ export interface RuntimeFailureEnvelope<TData = unknown> {
 export interface RuntimeProviderMetadata {
   service: string;
   displayName: string;
+  description?: string;
+  authLabels?: Record<string, string>;
   iconUrl: string | null;
   homepageUrl: string | null;
   categories: RuntimeProviderCategory[];
@@ -115,9 +117,17 @@ export type RuntimeActionHttpResult =
 export function serializeRuntimeProvider(
   provider: RuntimeProviderDefinition & { categoryDisplayNames?: Record<string, string> },
 ): RuntimeProviderMetadata {
+  const authLabels: Record<string, string> = {};
+  for (const auth of provider.auth) {
+    if ((auth.type === "api_key" || auth.type === "custom_credential") && auth.label) {
+      authLabels[auth.type] = auth.label;
+    }
+  }
   return {
     service: provider.service,
     displayName: provider.displayName,
+    description: provider.description,
+    authLabels: Object.keys(authLabels).length ? authLabels : undefined,
     iconUrl: provider.iconUrl ?? null,
     homepageUrl: provider.homepageUrl ?? null,
     categories: provider.categories.map((category) => ({

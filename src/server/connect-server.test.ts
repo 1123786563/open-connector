@@ -3747,6 +3747,8 @@ describe("ConnectServer", () => {
       [
         {
           ...apiKeyProvider,
+          description: "Manage example records.",
+          auth: [{ type: "api_key", label: "Access token" }],
           actions: [actionWithFollowUp, followUpAction],
         },
       ],
@@ -3781,6 +3783,8 @@ describe("ConnectServer", () => {
           displayName: "Example",
           categories: [{ id: "Developer Tools", displayName: "Developer Tools" }],
           authTypes: ["api_key"],
+          description: "Manage example records.",
+          authLabels: { api_key: "Access token" },
         },
       ],
     });

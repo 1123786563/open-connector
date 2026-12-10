@@ -662,3 +662,21 @@ For `url_verification`, `challenge` contains the validated string, and your ingr
 | 404  | `connection_not_found`              | The selected connection does not exist                         |
 | 409  | `event_verification_not_configured` | The connection lacks App ID, verification token or Encrypt Key |
 | 413  | `webhook_request_too_large`         | Body exceeds 64 KiB                                            |
+
+
+## GitHub App user pilot
+
+The self-hosted Node entry point can register the optional
+`github_app_user_pilot` provider. Set all four variables together:
+
+- `OOMOL_CONNECT_GITHUB_PILOT_APP_ID` and `OOMOL_CONNECT_GITHUB_PILOT_CLIENT_ID`
+  identify the dedicated GitHub App.
+- `OOMOL_CONNECT_GITHUB_PILOT_INSTALLATION_ID` and
+  `OOMOL_CONNECT_GITHUB_PILOT_REPOSITORY_ID` select one installation and
+  repository.
+
+Register the public Connector origin followed by `/oauth/callback` in the
+GitHub App settings. Install the App only on the selected repository, enable
+expiring user tokens, and grant Issues read/write. Save the OAuth Client ID
+and secret under the pilot provider in OAuth Apps. The runtime verifies the
+user and selected installation and repository before saving the connection.
